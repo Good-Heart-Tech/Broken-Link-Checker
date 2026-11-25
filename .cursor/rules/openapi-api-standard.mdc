@@ -1,7 +1,6 @@
 ---
 description: GHT OpenAPI standard and public nonprofit tool API security
-globs: "{**/app/main.py,**/backend/app/main.py,**/src/api.*,**/openapi/**,**/wrangler.toml,**/wrangler.jsonc}"
-alwaysApply: false
+globs: {**/app/main.py,**/backend/app/main.py,**/src/api.*,**/openapi/**,**/wrangler.toml,**/wrangler.jsonc}
 ---
 
 # GHT OpenAPI API standard
