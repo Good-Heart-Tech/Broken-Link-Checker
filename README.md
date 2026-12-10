@@ -11,6 +11,7 @@ A free tool by [Good Heart Tech](https://goodhearttech.org/) that scans a nonpro
 - Detects your site platform (WordPress, Wix, Squarespace, Shopify, and more) to crawl smarter and give platform-specific fix steps
 - Results table with the page, link text, and status; working links collapsed below
 - Export to CSV, Markdown, JSON, or print to PDF
+- Link straight to a scan: `?domain=example.org` fills in the address and starts a whole-site Quick scan (in the Hub: `nonprofittools.org/?tool=links&domain=example.org`). After a scan the address shows `?domain=` so it can be shared. `?url=` still only fills in the address.
 - One Docker container, no database, no storage volume
 
 ## Run it yourself

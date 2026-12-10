@@ -75,6 +75,17 @@ function wipe() {
 
 $("scan-form").addEventListener("submit", (e) => { e.preventDefault(); startScan(); });
 
+// Keep ?domain= in the address (this page and, when embedded, the Hub's) so the link can be shared
+function shareDomain(domain) {
+  const u = new URL(location.href);
+  u.searchParams.set("domain", domain);
+  u.searchParams.delete("url");
+  history.replaceState(null, "", u);
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "nonprofit-tools:domain", domain }, "https://nonprofittools.org");
+  }
+}
+
 async function startScan() {
   const url = $("site-url").value.trim();
   const err = $("form-error");
@@ -94,6 +105,7 @@ async function startScan() {
     updateButton();
     $("options").open = false;
     begin(data.id, `Scanning ${url.replace(/^https?:\/\//, "")}`, data.position);
+    shareDomain(url.replace(/^https?:\/\//i, "").split("/")[0]);
   } catch {
     err.textContent = "We could not reach the server. Please check your connection and try again.";
     err.hidden = false;
@@ -102,8 +114,13 @@ async function startScan() {
   }
 }
 
-const pre = new URLSearchParams(location.search).get("url");
+// ?domain=example.org (from the Nonprofit Tools Hub) fills in the address and starts a scan.
+// ?url= only fills in the address (older links).
+const params = new URLSearchParams(location.search);
+const preDomain = params.get("domain");
+const pre = preDomain || params.get("url");
 if (pre) $("site-url").value = pre;
+if (preDomain) startScan();
 
 function begin(id, title, position) {
   S.id = id;
