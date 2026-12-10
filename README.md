@@ -4,6 +4,15 @@ A free tool by [Good Heart Tech](https://goodhearttech.org/) that scans a nonpro
 
 **Use it now at [links.nonprofittools.org](https://links.nonprofittools.org)**, or from the [Nonprofit Web Tools](https://nonprofittools.org/?tool=links) hub. No sign-up, nothing about your site is saved.
 
+## Part of a set
+
+This tool finds dead links across every page. For a full checkup, pair it with the other two free checks:
+
+- [Website Check](https://webcheck.nonprofittools.org/) (security, certificate, domain renewal, platform)
+- [Domain Analyzer](https://dnschecking.org/) (SPF, DKIM, DMARC and all public DNS records)
+
+All three accept `?domain=example.org` and live together under **Website & Domain Health** in the [Nonprofit Web Tools](https://nonprofittools.org/) hub, which carries the domain from one to the next. Each tool's footer links to the other two with the current domain filled in.
+
 ## What it does
 
 - Quick scan and Thorough scan modes (Thorough double-checks sites that block automated tools)

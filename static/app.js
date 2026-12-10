@@ -81,6 +81,9 @@ function shareDomain(domain) {
   u.searchParams.set("domain", domain);
   u.searchParams.delete("url");
   history.replaceState(null, "", u);
+  document.querySelectorAll('a[data-related]').forEach(a => {
+    a.href = 'https://nonprofittools.org/?tool=' + a.dataset.related + '&domain=' + encodeURIComponent(domain);
+  });
   if (window.parent !== window) {
     window.parent.postMessage({ type: "nonprofit-tools:domain", domain }, "https://nonprofittools.org");
   }
