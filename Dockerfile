@@ -19,8 +19,8 @@ USER appuser
 
 EXPOSE 8080
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
-    CMD python -c "import os,urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:'+os.getenv('PORT','8080')+'/healthz').status==200 else 1)"
+# No Docker HEALTHCHECK: Sliplane already polls this app itself. A Python check here started a
+# full interpreter every 30 seconds and used about 1% of the server's CPU for nothing.
 
 # One worker on purpose: scan state lives in memory. Exec form so a host command
 # override cannot leave the container "up" with nothing running.

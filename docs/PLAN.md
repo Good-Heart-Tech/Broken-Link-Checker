@@ -473,7 +473,7 @@ mandatory reading before coding `safe_fetch.py`.
 
 - Base `python:3.12-slim` (Debian glibc, required for `curl_cffi` wheels; avoid Alpine).
 - Non-root user, `PYTHONUNBUFFERED=1`, no `VOLUME`, no writable paths required.
-- `HEALTHCHECK` hits `/healthz` using the standard library (no curl in the image).
+- No Docker `HEALTHCHECK`: Sliplane polls the app itself, and a Python check used CPU every 30 seconds.
 - `ENTRYPOINT` runs uvicorn with **one worker**, host `0.0.0.0`, port from `$PORT`
   (default 8080). Keep the exec-form pattern used in the Fleet app so a host's command
   override cannot leave a container "up" with nothing running.
