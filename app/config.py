@@ -34,6 +34,9 @@ class Config:
     deny_hosts: tuple[str, ...] = ("links.nonprofittools.org",)
     allow_private_targets: bool = False
     recheck_max: int = 200
+    # Cloudflare Turnstile. Both empty = no captcha (local development).
+    turnstile_site_key: str = ""
+    turnstile_secret_key: str = ""
 
 
 def load() -> Config:
@@ -58,6 +61,8 @@ def load() -> Config:
         ident_header=os.getenv("SCAN_IDENT_HEADER", ""),
         deny_hosts=_list("DENY_HOSTS", "links.nonprofittools.org"),
         allow_private_targets=allow_private,
+        turnstile_site_key=os.getenv("TURNSTILE_SITE_KEY", ""),
+        turnstile_secret_key=os.getenv("TURNSTILE_SECRET_KEY", ""),
     )
 
 

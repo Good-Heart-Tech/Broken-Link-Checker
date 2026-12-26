@@ -36,6 +36,7 @@ Browser -> CDN or reverse proxy (HTTPS) -> container on port 8080.
 | `MAX_CONCURRENT_SCANS` | 3 | Scans running at once (others wait in line) |
 | `QUEUE_SIZE` | 10 | How many can wait |
 | `RATE_LIMIT_PER_HOUR` | 5 | Scans per visitor per hour |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | unset | Cloudflare Turnstile captcha. Both unset turns it off |
 | `CONCURRENCY_GLOBAL` | 40 | Simultaneous requests per scan |
 | `CONCURRENCY_TARGET` | 8 | Simultaneous requests to the site being scanned |
 | `CONCURRENCY_EXTERNAL_HOST` | 3 | Simultaneous requests to any other site |

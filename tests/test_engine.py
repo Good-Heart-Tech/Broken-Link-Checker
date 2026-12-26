@@ -128,3 +128,20 @@ def test_rate_limit(site, monkeypatch):
         codes = [client.post("/api/scans", json={"url": site.url, "scope": "page"}).status_code for _ in range(3)]
     assert codes == [200, 200, 429]
     limits.reset()
+
+
+def test_captcha_is_required_when_configured(site, monkeypatch):
+    import dataclasses
+    from app import config, turnstile
+    limits.reset()
+    monkeypatch.setattr(config, "CONFIG", dataclasses.replace(config.CONFIG, turnstile_site_key="site", turnstile_secret_key="secret"))
+    with TestClient(app) as client:
+        assert client.get("/api/config").json() == {"turnstile_site_key": "site"}
+        assert client.post("/api/scans", json={"url": site.url, "scope": "page"}).status_code == 403
+        assert client.post("/api/recheck", json={"items": [{"target": site.url}]}).status_code == 403
+
+        async def person(token, ip):
+            return token == "good"
+        monkeypatch.setattr(turnstile, "passed", person)
+        assert client.post("/api/scans", json={"url": site.url, "scope": "page", "turnstile_token": "good"}).status_code == 200
+    limits.reset()

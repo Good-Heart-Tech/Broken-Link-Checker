@@ -89,6 +89,33 @@ function shareDomain(domain) {
   }
 }
 
+// ---------- captcha (Cloudflare Turnstile) ----------
+// Most visitors never see it. Each token works once, so a new one is requested after every use.
+const captcha = { id: null, token: "", waiting: null };
+const captchaReady = fetch("/api/config").then((r) => r.json()).then((cfg) => new Promise((done) => {
+  if (!cfg.turnstile_site_key) return done(false);
+  window.onTurnstileLoad = () => {
+    captcha.id = window.turnstile.render("#turnstile", {
+      sitekey: cfg.turnstile_site_key, appearance: "interaction-only",
+      callback: (token) => { captcha.token = token; if (captcha.waiting) captcha.waiting(); },
+      "expired-callback": () => { captcha.token = ""; },
+    });
+    done(true);
+  };
+  const failed = () => done(true); // blocked script: the server will refuse and say why
+  document.head.append(h("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit", onerror: failed }));
+})).catch(() => false);
+
+async function captchaToken() {
+  if (!(await captchaReady) || captcha.id === null) return "";
+  if (!captcha.token) await new Promise((done) => { captcha.waiting = done; setTimeout(done, 60000); });
+  captcha.waiting = null;
+  const token = captcha.token;
+  captcha.token = "";
+  window.turnstile.reset(captcha.id);
+  return token;
+}
+
 async function startScan() {
   const url = $("site-url").value.trim();
   const err = $("form-error");
@@ -100,6 +127,7 @@ async function startScan() {
   };
   $("scan-btn").disabled = true;
   try {
+    body.turnstile_token = await captchaToken();
     const r = await fetch("/api/scans", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) { err.textContent = data.detail || "Something went wrong. Please try again."; err.hidden = false; return; }
@@ -438,7 +466,7 @@ $("recheck").addEventListener("click", async () => {
     items.push({ target: r.target, page: r.page, text: r.text, element: r.element, where: r.where, snippet: r.snippet });
   }
   if (!items.length) { toast("Nothing to re-check."); return; }
-  const res = await fetch("/api/recheck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items, mode: S.mode, site: /^https?:/.test(S.site) ? S.site : "https://" + S.site }) });
+  const res = await fetch("/api/recheck", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ turnstile_token: await captchaToken(), items, mode: S.mode, site: /^https?:/.test(S.site) ? S.site : "https://" + S.site }) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { toast(data.detail || "Could not start the re-check."); return; }
   S.recheck = { targets: new Set(items.map((i) => i.target)), count: new Set(items.map((i) => i.target)).size };

@@ -201,6 +201,15 @@ class Fetcher:
         return Followed(r, chain, "too_many_redirects")
 
 
+async def post_form(url: str, data: dict) -> dict:
+    """POST to a fixed address of ours (never a visitor's) and return the JSON answer, or {} on any problem."""
+    try:
+        async with requests.AsyncSession() as session:
+            return (await session.post(url, data=data, timeout=8, allow_redirects=False)).json()
+    except (RequestException, ValueError):
+        return {}
+
+
 def _map_error(e: RequestException) -> str:
     code = getattr(e, "code", None)
     text = str(e).lower()

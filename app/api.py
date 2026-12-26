@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from app import config, limits
+from app import config, limits, turnstile
 from app.messages import START_ERRORS
 from app.net.urlnorm import clean_user_input, host_of, normalize, strip_www
 from app.scans import MANAGER, Busy, Scan
@@ -21,6 +21,7 @@ class StartBody(BaseModel):
     scope: Literal["site", "page"] = "site"
     mode: Literal["quick", "thorough"] = "quick"
     check_social: bool = False
+    turnstile_token: str = Field("", max_length=4096)
 
 
 class RecheckItem(BaseModel):
@@ -36,6 +37,7 @@ class RecheckBody(BaseModel):
     items: list[RecheckItem]
     mode: Literal["quick", "thorough"] = "quick"
     site: str = Field("", max_length=2048)
+    turnstile_token: str = Field("", max_length=4096)
 
 
 def _denied(url: str) -> bool:
@@ -43,7 +45,9 @@ def _denied(url: str) -> bool:
     return any(h == d or h.endswith("." + d) for d in config.CONFIG.deny_hosts)
 
 
-def _submit(request: Request, scan: Scan) -> dict:
+async def _submit(request: Request, scan: Scan, token: str) -> dict:
+    if not await turnstile.passed(token, limits.client_ip(request)):
+        raise HTTPException(403, "We could not confirm you are a person. Please reload the page and try again.")
     if not limits.allow(limits.client_ip(request)):
         raise HTTPException(429, "You have started a few scans in the last hour. Please try again a little later.")
     try:
@@ -51,6 +55,11 @@ def _submit(request: Request, scan: Scan) -> dict:
     except Busy:
         raise HTTPException(503, "We are busy right now. Please try again in a few minutes.")
     return {"id": scan.id, "position": position}
+
+
+@router.get("/config")
+async def page_config():
+    return {"turnstile_site_key": config.CONFIG.turnstile_site_key}
 
 
 @router.post("/scans")
@@ -61,7 +70,7 @@ async def start_scan(body: StartBody, request: Request):
     if _denied(url):
         raise HTTPException(400, START_ERRORS["denied"])
     scan = Scan("scan", url, body.scope, body.mode, {"check_social": body.check_social}, scheme_given="://" in body.url)
-    return _submit(request, scan)
+    return await _submit(request, scan, body.turnstile_token)
 
 
 @router.post("/recheck")
@@ -75,7 +84,7 @@ async def recheck(body: RecheckBody, request: Request):
         raise HTTPException(400, "Nothing to check.")
     site = normalize(body.site) or ""
     scan = Scan("recheck", site, "page", body.mode, {"items": items, "site": site})
-    return _submit(request, scan)
+    return await _submit(request, scan, body.turnstile_token)
 
 
 def _get(scan_id: str) -> Scan:
